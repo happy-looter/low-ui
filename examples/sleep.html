@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Two weeks of sleep</title>
+<style>
+:root { color-scheme:light; --bg:#fff; --text:#1a1a1a; --edge:#595959; --line:#dcdcdc; --mark:#0b57d0; }
+:root[data-theme=dark] { color-scheme:dark; --bg:#000; --text:#e8e8e8; --edge:#ababab; --line:#383838; --mark:#8ab4f8; }
+* { box-sizing:border-box; }
+body { margin:0 auto; max-width:64rem; padding:32px 20px 64px; background:var(--bg); color:var(--text); font:16px/1.55 system-ui, sans-serif; overflow-wrap:anywhere; }
+header { display:flex; flex-wrap:wrap; gap:10px; justify-content:space-between; align-items:center; margin-bottom:20px; }
+h1 { font-size:26px; line-height:1.25; margin:0; }
+a { color:var(--mark); }
+button { font:inherit; color:inherit; background:var(--bg); border:1px solid var(--edge); border-radius:5px; padding:7px 14px; min-height:40px; cursor:pointer; }
+button:hover { border-color:var(--mark); }
+button[aria-pressed=true] { background:var(--text); color:var(--bg); border-color:var(--text); }
+:focus-visible { outline:2px solid var(--mark); outline-offset:2px; }
+#nights { display:grid; grid-template-columns:4.5rem minmax(0, 1fr); font-variant-numeric:tabular-nums; }
+.track { position:relative; height:32px; background:linear-gradient(var(--line), var(--line)) 0 0 / 1px 100% no-repeat; border-bottom:1px solid var(--line); }
+.track span { position:absolute; top:14px; height:4px; border-radius:2px; background:var(--text); }
+.hours { position:relative; height:28px; }
+.hours span { position:absolute; transform:translateX(-50%); white-space:nowrap; }
+.hours span:first-child { transform:none; }
+.hours span:last-child { transform:translateX(-100%); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Two weeks of sleep</h1>
+  <button id="theme">Dark mode</button>
+</header>
+<div id="nights"></div>
+<script>
+// Nothing keeps focus after a click. Only a text field does, while you type.
+document.addEventListener("click", e => { if (!e.target.closest("input, textarea, select")) document.activeElement?.blur(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") document.activeElement?.blur(); });
+const root = document.documentElement, themeButton = document.getElementById("theme");
+function theme(name) { root.dataset.theme = name; themeButton.textContent = name === "dark" ? "Light mode" : "Dark mode"; }
+try { theme(localStorage.getItem("low-ui-theme") === "dark" ? "dark" : "light"); } catch { theme("light"); }
+themeButton.onclick = () => {
+  theme(root.dataset.theme === "dark" ? "light" : "dark");
+  try { localStorage.setItem("low-ui-theme", root.dataset.theme); } catch { /* lasts until the page closes */ }
+};
+
+// Night, asleep, awake. The hours run on after midnight: 25.5 is 1:30.
+const NIGHTS = [
+  ["Mon 4", 22.96, 29.59],
+  ["Tue 5", 23.32, 29.78],
+  ["Wed 6", 23.19, 30.29],
+  ["Thu 7", 22.66, 30.08],
+  ["Fri 8", 24.04, 31.3],
+  ["Sat 9", 24.08, 30.58],
+  ["Sun 10", 23.07, 31.19],
+  ["Mon 11", 22.74, 29.53],
+  ["Tue 12", 23.29, 31.68],
+  ["Wed 13", 23.23, 30.41],
+  ["Thu 14", 23.67, 30.08],
+  ["Fri 15", 24.94, 31.88],
+  ["Sat 16", 24.16, 30.72],
+  ["Sun 17", 22.94, 31.03],
+];
+const FROM = 22, TO = 34, at = hour => (hour - FROM) / (TO - FROM) * 100 + "%";
+const nights = document.getElementById("nights");
+function row(label, className, marks) {
+  const name = document.createElement("div"), track = document.createElement("div");
+  name.textContent = label;
+  track.className = className;
+  track.append(...marks);
+  nights.append(name, track);
+}
+for (const [night, asleep, awake] of NIGHTS) {
+  const line = document.createElement("span");
+  line.style.left = at(asleep);
+  line.style.right = `calc(100% - ${at(awake)})`;
+  row(night, "track", [line]);
+}
+row("", "hours", [22, 25, 28, 31, 34].map(hour => {
+  const mark = document.createElement("span");
+  mark.textContent = hour % 24 + ":00";
+  mark.style.left = at(hour);
+  return mark;
+}));
+</script>
+</body>
+</html>

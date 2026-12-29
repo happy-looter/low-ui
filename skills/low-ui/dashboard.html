@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Servers</title>
+<style>
+:root { color-scheme:light; --bg:#fff; --text:#1a1a1a; --edge:#595959; --line:#dcdcdc; --mark:#0b57d0; }
+:root[data-theme=dark] { color-scheme:dark; --bg:#000; --text:#e8e8e8; --edge:#ababab; --line:#383838; --mark:#8ab4f8; }
+* { box-sizing:border-box; }
+body { margin:0 auto; max-width:64rem; padding:32px 20px 64px; background:var(--bg); color:var(--text); font:16px/1.55 system-ui, sans-serif; overflow-wrap:anywhere; }
+header { display:flex; flex-wrap:wrap; gap:10px; justify-content:space-between; align-items:center; margin-bottom:20px; }
+h1 { font-size:26px; line-height:1.25; margin:0; }
+a { color:var(--mark); }
+button { font:inherit; color:inherit; background:var(--bg); border:1px solid var(--edge); border-radius:5px; padding:7px 14px; min-height:40px; cursor:pointer; }
+button:hover { border-color:var(--mark); }
+button[aria-pressed=true] { background:var(--text); color:var(--bg); border-color:var(--text); }
+:focus-visible { outline:2px solid var(--mark); outline-offset:2px; }
+.table { overflow-x:auto; }
+table { border-collapse:collapse; width:100%; font-variant-numeric:tabular-nums; }
+th, td { text-align:left; vertical-align:top; padding:8px 12px 8px 0; border-bottom:1px solid var(--line); overflow-wrap:normal; }
+th { font-weight:700; }
+.number { text-align:right; }
+main { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:36px 32px; }
+.wide { grid-column:1 / -1; }
+h2 { font-size:16px; margin:0 0 8px; }
+.numbers { display:flex; flex-wrap:wrap; gap:16px 48px; }
+.numbers p { margin:0; font-size:32px; font-weight:700; line-height:1.2; font-variant-numeric:tabular-nums; }
+svg { display:block; width:100%; height:auto; overflow:visible; }
+svg text { font:13px system-ui, sans-serif; fill:var(--text); }
+svg path { fill:none; stroke:var(--text); stroke-width:1.5; }
+svg .base { stroke-width:1; }
+svg .top { stroke-width:1; stroke-dasharray:4 4; }
+@media (max-width:700px) { main { grid-template-columns:minmax(0, 1fr); } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Servers</h1>
+  <button id="theme">Dark mode</button>
+</header>
+<main>
+  <div class="numbers wide">
+    <section><h2>Running</h2><p>9 of 10</p></section>
+    <section><h2>Open alerts</h2><p>2</p></section>
+  </div>
+  <section id="cpu"><h2>CPU</h2></section>
+  <section id="memory"><h2>Memory</h2></section>
+  <section class="wide">
+    <h2>All servers</h2>
+    <div class="table"><table>
+      <thead><tr><th>Name</th><th>Region</th><th class="number">CPU</th></tr></thead>
+      <tbody>
+        <tr><td><a href="https://example.com/web-01">web-01</a></td><td>Copenhagen</td><td class="number">38%</td></tr>
+        <tr><td><a href="https://example.com/db-01">db-01</a></td><td>Frankfurt</td><td class="number">61%</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+  <section>
+    <h2>Open alerts</h2>
+    <div class="table"><table>
+      <thead><tr><th>Server</th><th>Since</th></tr></thead>
+      <tbody>
+        <tr><td>db-01</td><td>9:40</td></tr>
+        <tr><td>img-02</td><td>11:15</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+  <section>
+    <h2>Last releases</h2>
+    <div class="table"><table>
+      <thead><tr><th>Version</th><th>Day</th></tr></thead>
+      <tbody>
+        <tr><td>4.2</td><td>6 Dec</td></tr>
+        <tr><td>4.1</td><td>2 Dec</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+</main>
+<script>
+// Nothing keeps focus after a click. Only a text field does, while you type.
+document.addEventListener("click", e => { if (!e.target.closest("input, textarea, select")) document.activeElement?.blur(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") document.activeElement?.blur(); });
+const root = document.documentElement, themeButton = document.getElementById("theme");
+function theme(name) { root.dataset.theme = name; themeButton.textContent = name === "dark" ? "Light mode" : "Dark mode"; }
+try { theme(localStorage.getItem("low-ui-theme") === "dark" ? "dark" : "light"); } catch { theme("light"); }
+themeButton.onclick = () => {
+  theme(root.dataset.theme === "dark" ? "light" : "dark");
+  try { localStorage.setItem("low-ui-theme", root.dataset.theme); } catch { /* lasts until the page closes */ }
+};
+
+// Replace this. `into` is the id of the section, `max` the most the number can be. `days` are the labels, one per value.
+const DAYS = ["1 Dec", "2 Dec", "3 Dec", "4 Dec", "5 Dec", "6 Dec", "7 Dec"];
+const GRAPHS = [
+  { into: "cpu", unit: "%", max: 100, values: [22, 35, 31, 60, 48, 40, 38] },
+  { into: "memory", unit: " GB", max: 64, values: [20, 24, 30, 41, 39, 28, 26] },
+];
+
+const H = 200, LEFT = 52, TOP = 10, BOTTOM = 26;
+const every = Math.ceil(DAYS.length / 5);
+function add(parent, tag, props, text) {
+  const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const [k, v] of Object.entries(props)) node.setAttribute(k, v);
+  if (text !== undefined) node.textContent = text;
+  parent.append(node);
+  return node;
+}
+for (const graph of GRAPHS) {
+  const y = v => H - BOTTOM - v / graph.max * (H - BOTTOM - TOP);
+  const box = document.getElementById(graph.into), W = box.clientWidth;
+  const x = i => LEFT + i * (W - LEFT - 8) / Math.max(1, DAYS.length - 1);
+  const svg = add(box, "svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": box.querySelector("h2").textContent });
+  add(svg, "path", { class: "base", d: `M${LEFT} ${y(0)}H${W}` });
+  add(svg, "path", { class: "top", d: `M${LEFT} ${y(graph.max)}H${W}` });
+  add(svg, "text", { x: LEFT - 8, y: y(0) + 4, "text-anchor": "end" }, "0");
+  add(svg, "text", { x: LEFT - 8, y: y(graph.max) + 4, "text-anchor": "end" }, graph.max + graph.unit);
+  DAYS.forEach((day, i) => { if (i % every === 0) add(svg, "text", { x: x(i), y: H - 6, "text-anchor": i ? "middle" : "start" }, day); });
+  // A missing value (null) leaves a gap in the line.
+  let pen = false, d = "";
+  graph.values.forEach((v, i) => { if (v === null) { pen = false; return; } d += (pen ? "L" : "M") + x(i) + " " + y(v); pen = true; });
+  add(svg, "path", { d });
+}
+</script>
+</body>
+</html>

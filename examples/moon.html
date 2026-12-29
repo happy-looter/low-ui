@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>The moon in January 2027</title>
+<style>
+:root { color-scheme:light; --bg:#fff; --text:#1a1a1a; --edge:#595959; --line:#dcdcdc; --mark:#0b57d0; }
+:root[data-theme=dark] { color-scheme:dark; --bg:#000; --text:#e8e8e8; --edge:#ababab; --line:#383838; --mark:#8ab4f8; }
+* { box-sizing:border-box; }
+body { margin:0 auto; max-width:64rem; padding:32px 20px 64px; background:var(--bg); color:var(--text); font:16px/1.55 system-ui, sans-serif; overflow-wrap:anywhere; }
+header { display:flex; flex-wrap:wrap; gap:10px; justify-content:space-between; align-items:center; margin-bottom:20px; }
+h1 { font-size:26px; line-height:1.25; margin:0; }
+a { color:var(--mark); }
+button { font:inherit; color:inherit; background:var(--bg); border:1px solid var(--edge); border-radius:5px; padding:7px 14px; min-height:40px; cursor:pointer; }
+button:hover { border-color:var(--mark); }
+button[aria-pressed=true] { background:var(--text); color:var(--bg); border-color:var(--text); }
+:focus-visible { outline:2px solid var(--mark); outline-offset:2px; }
+#moons { display:grid; grid-template-columns:repeat(7, minmax(0, 1fr)); gap:24px 12px; max-width:44rem; margin:0; padding:0; list-style:none; text-align:center; font-variant-numeric:tabular-nums; }
+svg { display:block; width:100%; max-width:64px; margin:0 auto 4px; }
+circle { fill:none; stroke:var(--text); }
+.dark { fill:var(--text); }
+.lit { fill:none; }
+[data-theme=dark] .dark { fill:none; }
+[data-theme=dark] .lit { fill:var(--text); }
+</style>
+</head>
+<body>
+<header>
+  <h1>The moon in January 2027</h1>
+  <button id="theme">Dark mode</button>
+</header>
+<ol id="moons"></ol>
+<script>
+// Nothing keeps focus after a click. Only a text field does, while you type.
+document.addEventListener("click", e => { if (!e.target.closest("input, textarea, select")) document.activeElement?.blur(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") document.activeElement?.blur(); });
+const root = document.documentElement, themeButton = document.getElementById("theme");
+function theme(name) { root.dataset.theme = name; themeButton.textContent = name === "dark" ? "Light mode" : "Dark mode"; }
+try { theme(localStorage.getItem("low-ui-theme") === "dark" ? "dark" : "light"); } catch { theme("light"); }
+themeButton.onclick = () => {
+  theme(root.dataset.theme === "dark" ? "light" : "dark");
+  try { localStorage.setItem("low-ui-theme", root.dataset.theme); } catch { /* lasts until the page closes */ }
+};
+
+const MONTH = Date.UTC(2027, 0, 1, 21), DAY = 86400000, CYCLE = 29.530588853 * DAY;
+const NEW_MOON = Date.UTC(2000, 0, 6, 18, 14);
+const list = document.getElementById("moons");
+for (let i = 0; i < (new Date(MONTH).getUTCDay() + 6) % 7; i++) list.append(document.createElement("li"));
+for (let i = 0; i < 31; i++) {
+  // 0 is a new moon, 0.5 a full moon. Up to 0.5 the right side is lit, as seen from the north.
+  const phase = (MONTH + i * DAY - NEW_MOON) / CYCLE % 1, edge = Math.cos(2 * Math.PI * phase), grows = phase < 0.5;
+  const back = `A${Math.abs(edge) * 20} 20 0 0 ${edge > 0 ? 0 : 1} 22 2Z`;
+  const item = document.createElement("li");
+  item.innerHTML = `<svg viewBox="0 0 44 44" aria-hidden="true"><g transform="${grows ? "" : "matrix(-1 0 0 1 44 0)"}"><path class="lit" d="M22 2A20 20 0 0 1 22 42${back}"/><path class="dark" d="M22 2A20 20 0 0 0 22 42${back}"/></g><circle cx="22" cy="22" r="20"/></svg>${i + 1}`;
+  list.append(item);
+}
+</script>
+</body>
+</html>
