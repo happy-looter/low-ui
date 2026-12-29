@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Which names do we keep?</title>
+<style>
+:root { color-scheme:light; --bg:#fff; --text:#1a1a1a; --edge:#595959; --line:#dcdcdc; --mark:#0b57d0; }
+:root[data-theme=dark] { color-scheme:dark; --bg:#000; --text:#e8e8e8; --edge:#ababab; --line:#383838; --mark:#8ab4f8; }
+* { box-sizing:border-box; }
+body { margin:0 auto; max-width:64rem; padding:32px 20px 64px; background:var(--bg); color:var(--text); font:16px/1.55 system-ui, sans-serif; overflow-wrap:anywhere; }
+header { display:flex; flex-wrap:wrap; gap:10px; justify-content:space-between; align-items:center; margin-bottom:20px; }
+h1 { font-size:26px; line-height:1.25; margin:0; }
+a { color:var(--mark); }
+button { font:inherit; color:inherit; background:var(--bg); border:1px solid var(--edge); border-radius:5px; padding:7px 14px; min-height:40px; cursor:pointer; }
+button:hover { border-color:var(--mark); }
+button[aria-pressed=true] { background:var(--text); color:var(--bg); border-color:var(--text); }
+:focus-visible { outline:2px solid var(--mark); outline-offset:2px; }
+.table { overflow-x:auto; }
+table { border-collapse:collapse; width:100%; font-variant-numeric:tabular-nums; }
+th, td { text-align:left; vertical-align:top; padding:8px 12px 8px 0; border-bottom:1px solid var(--line); overflow-wrap:normal; }
+th { font-weight:700; }
+.number { text-align:right; }
+.choice { white-space:nowrap; }
+.choice button + button { margin-left:6px; }
+#export { margin-top:20px; }
+@media (max-width:600px) { thead { display:none; } tr { display:block; padding:10px 0; border-bottom:1px solid var(--line); } td { display:block; border:0; padding:2px 0; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Which names do we keep?</h1>
+  <button id="theme">Dark mode</button>
+</header>
+<div class="table">
+<table>
+  <thead><tr><th>Name</th><th>Choice</th></tr></thead>
+  <tbody id="rows"></tbody>
+</table>
+</div>
+<button id="export">Export</button>
+<script>
+// Nothing keeps focus after a click. Only a text field does, while you type.
+document.addEventListener("click", e => { if (!e.target.closest("input, textarea, select")) document.activeElement?.blur(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") document.activeElement?.blur(); });
+const root = document.documentElement, themeButton = document.getElementById("theme");
+function theme(name) { root.dataset.theme = name; themeButton.textContent = name === "dark" ? "Light mode" : "Dark mode"; }
+try { theme(localStorage.getItem("low-ui-theme") === "dark" ? "dark" : "light"); } catch { theme("light"); }
+themeButton.onclick = () => {
+  theme(root.dataset.theme === "dark" ? "light" : "dark");
+  try { localStorage.setItem("low-ui-theme", root.dataset.theme); } catch { /* lasts until the page closes */ }
+};
+
+// Replace these three. `cells` are the columns before Choice, in the order of the headers.
+const KEY = "which-names-to-keep";
+const CHOICES = ["Keep", "Drop"];
+const ROWS = [
+  { id: "hogwash", cells: ["hogwash"] },
+  { id: "undelve", cells: ["undelve"] },
+];
+
+let chosen = {};
+try { chosen = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { /* nothing saved yet */ }
+for (const row of ROWS) {
+  const tr = document.getElementById("rows").insertRow();
+  for (const text of row.cells) tr.insertCell().textContent = text;
+  const cell = tr.insertCell();
+  cell.className = "choice";
+  for (const choice of CHOICES) {
+    const button = document.createElement("button");
+    button.textContent = choice;
+    button.setAttribute("aria-pressed", chosen[row.id] === choice);
+    button.onclick = () => {
+      if (chosen[row.id] === choice) delete chosen[row.id]; else chosen[row.id] = choice;
+      for (const b of cell.children) b.setAttribute("aria-pressed", chosen[row.id] === b.textContent);
+      try { localStorage.setItem(KEY, JSON.stringify(chosen)); } catch { alert("Your browser cannot save this. Export before you close the page."); }
+    };
+    cell.append(button);
+  }
+}
+document.getElementById("export").onclick = () => {
+  const data = ROWS.map(row => ({ id: row.id, choice: chosen[row.id] || null }));
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 1)], { type: "application/json" }));
+  link.download = KEY + ".json";
+  link.click();
+};
+</script>
+</body>
+</html>
