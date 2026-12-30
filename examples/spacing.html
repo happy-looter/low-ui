@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>How should the article look?</title>
+<style>
+:root { color-scheme:light; --bg:#fff; --text:#1a1a1a; --edge:#595959; --line:#dcdcdc; --mark:#0b57d0; }
+:root[data-theme=dark] { color-scheme:dark; --bg:#000; --text:#e8e8e8; --edge:#ababab; --line:#383838; --mark:#8ab4f8; }
+* { box-sizing:border-box; }
+body { margin:0 auto; max-width:64rem; padding:32px 20px 64px; background:var(--bg); color:var(--text); font:16px/1.55 system-ui, sans-serif; overflow-wrap:anywhere; }
+header { display:flex; flex-wrap:wrap; gap:10px; justify-content:space-between; align-items:center; margin-bottom:20px; }
+h1 { font-size:26px; line-height:1.25; margin:0; }
+a { color:var(--mark); }
+button { font:inherit; color:inherit; background:var(--bg); border:1px solid var(--edge); border-radius:5px; padding:7px 14px; min-height:40px; cursor:pointer; }
+button:hover { border-color:var(--mark); }
+button[aria-pressed=true] { background:var(--text); color:var(--bg); border-color:var(--text); }
+:focus-visible { outline:2px solid var(--mark); outline-offset:2px; }
+main { display:grid; grid-template-columns:16rem minmax(0, 1fr); gap:32px 48px; align-items:start; }
+#sliders { position:sticky; top:20px; }
+label { display:flex; flex-wrap:wrap; justify-content:space-between; margin-bottom:16px; font-variant-numeric:tabular-nums; }
+input { width:100%; height:32px; margin:0; accent-color:var(--text); cursor:pointer; }
+@media (max-width:700px) { main { grid-template-columns:minmax(0, 1fr); } #sliders { position:static; } }
+
+/* Replace this. Each slider sets a variable with its name, unit included. */
+#sample { max-width:var(--text-width); font-size:var(--font-size); line-height:var(--line-height); }
+#sample h2 { font-size:1.6em; line-height:1.25; margin:0 0 var(--paragraph-gap); }
+#sample p { margin:0 0 var(--paragraph-gap); }
+</style>
+</head>
+<body>
+<header>
+  <h1>How should the article look?</h1>
+  <button id="theme">Dark mode</button>
+</header>
+<main>
+  <div>
+    <div id="sliders"></div>
+    <button id="export">Export</button>
+  </div>
+  <section id="sample">
+    <h2>The last lamplighter of Mill Bay</h2>
+    <p>Every evening at dusk, Oda Brink walks the harbour wall with a ladder on one shoulder. There are thirty-one lamps, and she knows which ones stick.</p>
+    <p>The town voted to replace them in spring. The new lights switch themselves on, need no ladder and cost a third as much to run.</p>
+    <p>Brink is not bitter about it. She has asked for one thing, which is to keep the lamp outside the bakery, because the baker starts at three and likes the company.</p>
+    <p>The council said yes. From May she will have one lamp to light, and she plans to be on time.</p>
+  </section>
+</main>
+<script>
+// Nothing keeps focus after a mouse click. Only a text field does, while you type. A key press keeps its place.
+document.addEventListener("click", e => { if (e.detail && !e.target.closest("input:not([type=range]), textarea, select")) document.activeElement?.blur(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") document.activeElement?.blur(); });
+const root = document.documentElement, themeButton = document.getElementById("theme");
+function theme(name) { root.dataset.theme = name; themeButton.textContent = name === "dark" ? "Light mode" : "Dark mode"; }
+try { theme(localStorage.getItem("low-ui-theme") === "dark" ? "dark" : "light"); } catch { theme("light"); }
+themeButton.onclick = () => {
+  theme(root.dataset.theme === "dark" ? "light" : "dark");
+  try { localStorage.setItem("low-ui-theme", root.dataset.theme); } catch { /* lasts until the page closes */ }
+};
+
+// Replace these two, and the sample above with its style. `value` is what the slider starts with.
+const KEY = "article-look";
+const SLIDERS = [
+  { name: "font-size", label: "Font size", unit: "px", min: 14, max: 26, step: 1, value: 18 },
+  { name: "line-height", label: "Line height", unit: "", min: 1.1, max: 2, step: 0.05, value: 1.5 },
+  { name: "paragraph-gap", label: "Paragraph gap", unit: "px", min: 0, max: 48, step: 2, value: 16 },
+  { name: "text-width", label: "Text width", unit: "px", min: 320, max: 640, step: 10, value: 560 },
+];
+
+const values = {};
+let saved = {}, warned = false;
+try { saved = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { /* nothing saved yet */ }
+for (const { name, label, unit, min, max, step, value } of SLIDERS) {
+  const old = saved[name], fits = typeof old === "number" && old >= min && old <= max;
+  const box = document.createElement("label"), number = document.createElement("span"), input = document.createElement("input");
+  Object.assign(input, { type: "range", min, max, step, value: fits ? old : value });
+  input.setAttribute("aria-label", label);
+  function show() {
+    values[name] = input.valueAsNumber;
+    number.textContent = input.value + unit;
+    document.getElementById("sample").style.setProperty("--" + name, input.value + unit);
+  }
+  input.oninput = () => {
+    show();
+    try { localStorage.setItem(KEY, JSON.stringify(values)); } catch {
+      if (!warned) alert("Your browser cannot save this. Export before you close the page.");
+      warned = true;
+    }
+  };
+  show();
+  box.append(label, number, input);
+  document.getElementById("sliders").append(box);
+}
+document.getElementById("export").onclick = () => {
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([JSON.stringify(values, null, 1)], { type: "application/json" }));
+  link.download = KEY + ".json";
+  link.click();
+};
+</script>
+</body>
+</html>
