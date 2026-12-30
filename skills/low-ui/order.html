@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>In what order?</title>
+<style>
+:root { color-scheme:light; --bg:#fff; --text:#1a1a1a; --edge:#595959; --line:#dcdcdc; --mark:#0b57d0; }
+:root[data-theme=dark] { color-scheme:dark; --bg:#000; --text:#e8e8e8; --edge:#ababab; --line:#383838; --mark:#8ab4f8; }
+* { box-sizing:border-box; }
+body { margin:0 auto; max-width:64rem; padding:32px 20px 64px; background:var(--bg); color:var(--text); font:16px/1.55 system-ui, sans-serif; overflow-wrap:anywhere; }
+header { display:flex; flex-wrap:wrap; gap:10px; justify-content:space-between; align-items:center; margin-bottom:20px; }
+h1 { font-size:26px; line-height:1.25; margin:0; }
+a { color:var(--mark); }
+button { font:inherit; color:inherit; background:var(--bg); border:1px solid var(--edge); border-radius:5px; padding:7px 14px; min-height:40px; cursor:pointer; }
+button:hover { border-color:var(--mark); }
+button:disabled { opacity:.35; cursor:default; border-color:var(--edge); }
+button[aria-pressed=true] { background:var(--text); color:var(--bg); border-color:var(--text); }
+:focus-visible { outline:2px solid var(--mark); outline-offset:2px; }
+.table { overflow-x:auto; }
+table { border-collapse:collapse; width:100%; font-variant-numeric:tabular-nums; }
+th, td { text-align:left; vertical-align:top; padding:8px 12px 8px 0; border-bottom:1px solid var(--line); overflow-wrap:normal; }
+th { font-weight:700; }
+.number { text-align:right; }
+tbody tr { cursor:grab; }
+tr.dragged { opacity:.4; }
+.move { white-space:nowrap; text-align:right; }
+.move button + button { margin-left:6px; }
+#export { margin-top:20px; }
+@media (max-width:600px) { thead { display:none; } tr { display:block; padding:10px 0; border-bottom:1px solid var(--line); } td { display:block; border:0; padding:2px 0; } .move { text-align:left; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>In what order?</h1>
+  <button id="theme">Dark mode</button>
+</header>
+<div class="table">
+<table>
+  <thead><tr><th>Task</th><th class="move">Move</th></tr></thead>
+  <tbody id="rows"></tbody>
+</table>
+</div>
+<button id="export">Export</button>
+<script>
+// Nothing keeps focus after a mouse click. Only a text field does, while you type. A key press keeps its place.
+document.addEventListener("click", e => { if (e.detail && !e.target.closest("input:not([type=range]), textarea, select")) document.activeElement?.blur(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") document.activeElement?.blur(); });
+const root = document.documentElement, themeButton = document.getElementById("theme");
+function theme(name) { root.dataset.theme = name; themeButton.textContent = name === "dark" ? "Light mode" : "Dark mode"; }
+try { theme(localStorage.getItem("low-ui-theme") === "dark" ? "dark" : "light"); } catch { theme("light"); }
+themeButton.onclick = () => {
+  theme(root.dataset.theme === "dark" ? "light" : "dark");
+  try { localStorage.setItem("low-ui-theme", root.dataset.theme); } catch { /* lasts until the page closes */ }
+};
+
+// Replace these two. `cells` are the columns before Move, in the order of the headers. ROWS starts in the order you suggest.
+const KEY = "task-order";
+const ROWS = [
+  { id: "backup", cells: ["Make a backup"] },
+  { id: "deploy", cells: ["Deploy"] },
+  { id: "tell", cells: ["Tell the team"] },
+];
+
+let saved = [], warned = false;
+try { saved = JSON.parse(localStorage.getItem(KEY)) || []; } catch { /* nothing saved yet */ }
+if (!Array.isArray(saved)) saved = [];
+const ids = ROWS.map(row => row.id);
+// Rows that are new since the last visit go to the end.
+const start = [...new Set([...saved.filter(id => ids.includes(id)), ...ids])];
+
+const list = document.getElementById("rows");
+const order = () => [...list.rows].map(tr => tr.dataset.id);
+function update() {
+  for (const tr of list.rows) {
+    tr.querySelector(".up").disabled = tr === list.firstElementChild;
+    tr.querySelector(".down").disabled = tr === list.lastElementChild;
+  }
+}
+function save() {
+  update();
+  try { localStorage.setItem(KEY, JSON.stringify(order())); } catch {
+    if (!warned) alert("Your browser cannot save this. Export before you close the page.");
+    warned = true;
+  }
+}
+for (const id of start) {
+  const tr = list.insertRow();
+  tr.dataset.id = id;
+  tr.draggable = true;
+  for (const text of ROWS.find(row => row.id === id).cells) tr.insertCell().textContent = text;
+  const cell = tr.insertCell();
+  cell.className = "move";
+  for (const name of ["Up", "Down"]) {
+    const button = document.createElement("button");
+    button.textContent = name;
+    button.className = name.toLowerCase();
+    button.onclick = e => {
+      if (name === "Up") tr.previousElementSibling.before(tr); else tr.nextElementSibling.after(tr);
+      save();
+      // A moved row loses focus. Give it back after a key press.
+      if (!e.detail) (button.disabled ? cell.querySelector("button:enabled") : button)?.focus();
+    };
+    cell.append(button);
+  }
+}
+update();
+
+let dragged = null, before = [];
+list.ondragstart = e => {
+  dragged = e.target.closest("tr");
+  before = [...list.rows];
+  e.dataTransfer.effectAllowed = "move";
+  e.dataTransfer.setData("text/plain", dragged.dataset.id);
+  dragged.classList.add("dragged");
+};
+list.ondragover = e => {
+  if (!dragged) return;
+  e.preventDefault();
+  const tr = e.target.closest("tr");
+  if (!tr || tr === dragged) return;
+  const { top, height } = tr.getBoundingClientRect();
+  if (e.clientY < top + height / 2) tr.before(dragged); else tr.after(dragged);
+};
+list.ondrop = e => e.preventDefault();
+list.ondragend = e => {
+  dragged.classList.remove("dragged");
+  dragged = null;
+  // Let go outside the list, or Esc: everything goes back.
+  if (e.dataTransfer.dropEffect === "none") list.append(...before);
+  save();
+};
+
+document.getElementById("export").onclick = () => {
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([JSON.stringify(order(), null, 1)], { type: "application/json" }));
+  link.download = KEY + ".json";
+  link.click();
+};
+</script>
+</body>
+</html>
