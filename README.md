@@ -4,7 +4,7 @@ A skill for coding agents that makes throwaway pages. Use it when the agent need
 
 The agent makes a page and you answer on it. Export saves your answers as a file, the agent reads that file and goes on with the work. After that you can delete the page.
 
-[![Twelve product photos, four of them marked as blurry](examples/photos.png)](examples/photos.html)
+[![Twelve product photos, four of them marked as blurry](examples/_photos.png)](examples/photos.html)
 
 Without the skill you often get cards, averages and notes that nobody asked for. With it you say "low ui" and get the same plain page every time, with only what you asked for.
 
@@ -33,7 +33,7 @@ Click a picture to see the code, or open the files in [examples](examples) in yo
 
 > Low ui page with these product photos, I need to mark the blurry ones
 
-[![Which photos are blurry?](examples/photos.png)](examples/photos.html)
+[![Which photos are blurry?](examples/_photos.png)](examples/photos.html)
 
 The agent gets back:
 
@@ -49,7 +49,7 @@ The agent gets back:
 
 > Make four versions of the email header and let me pick one, low ui
 
-[![Which email header?](examples/header.png)](examples/header.html)
+[![Which email header?](examples/_header.png)](examples/header.html)
 
 The agent gets back:
 
@@ -65,7 +65,7 @@ The agent gets back:
 
 > Rewrite our button labels and give me a low ui page to approve or change them
 
-[![Which button labels do we use?](examples/labels.png)](examples/labels.html)
+[![Which button labels do we use?](examples/_labels.png)](examples/labels.html)
 
 The agent gets back:
 
@@ -83,7 +83,7 @@ The agent gets back:
 
 > Low ui page with the open tasks, I want to put them in order
 
-[![In what order do we release?](examples/tasks.png)](examples/tasks.html)
+[![In what order do we release?](examples/_tasks.png)](examples/tasks.html)
 
 The agent gets back:
 
@@ -95,7 +95,7 @@ The agent gets back:
 
 > Low ui page where I can set the font size and spacing of the article by eye
 
-[![How should the article look?](examples/spacing.png)](examples/spacing.html)
+[![How should the article look?](examples/_spacing.png)](examples/spacing.html)
 
 The agent gets back:
 
@@ -107,7 +107,7 @@ The agent gets back:
 
 > Find possible duplicate customers and let me decide on a low ui page: merge or keep both
 
-[![Is this the same customer twice?](examples/duplicates.png)](examples/duplicates.html)
+[![Is this the same customer twice?](examples/_duplicates.png)](examples/duplicates.html)
 
 The agent gets back:
 
@@ -124,7 +124,7 @@ The agent gets back:
 
 > Low ui page to match the columns of this CSV to our fields
 
-[![Where does each CSV column go?](examples/columns.png)](examples/columns.html)
+[![Where does each CSV column go?](examples/_columns.png)](examples/columns.html)
 
 The agent gets back:
 
@@ -140,13 +140,13 @@ The agent gets back:
 
 > Low ui table with the row counts per table before and after the migration, and the difference
 
-[![Rows before and after the migration](examples/migration.png)](examples/migration.html)
+[![Rows before and after the migration](examples/_migration.png)](examples/migration.html)
 
 ### A dashboard
 
 > Low ui dashboard for the bakery: key numbers, sold per hour, the shelf, orders to pick up, what runs low and who bakes tomorrow
 
-[![A dashboard](examples/bakery.png)](examples/bakery.html)
+[![A dashboard](examples/_bakery.png)](examples/bakery.html)
 
 ## Install
 
