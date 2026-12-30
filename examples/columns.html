@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Where does each CSV column go?</title>
+<style>
+:root { color-scheme:light; --bg:#fff; --text:#1a1a1a; --edge:#595959; --line:#dcdcdc; --mark:#0b57d0; }
+:root[data-theme=dark] { color-scheme:dark; --bg:#000; --text:#e8e8e8; --edge:#ababab; --line:#383838; --mark:#8ab4f8; }
+* { box-sizing:border-box; }
+body { margin:0 auto; max-width:64rem; padding:32px 20px 64px; background:var(--bg); color:var(--text); font:16px/1.55 system-ui, sans-serif; overflow-wrap:anywhere; }
+header { display:flex; flex-wrap:wrap; gap:10px; justify-content:space-between; align-items:center; margin-bottom:20px; }
+h1 { font-size:26px; line-height:1.25; margin:0; }
+a { color:var(--mark); }
+button, select { font:inherit; color:inherit; background:var(--bg); border:1px solid var(--edge); border-radius:5px; padding:7px 14px; min-height:40px; cursor:pointer; }
+button:hover, select:hover { border-color:var(--mark); }
+select { padding:7px 10px; max-width:100%; }
+button[aria-pressed=true] { background:var(--text); color:var(--bg); border-color:var(--text); }
+:focus-visible { outline:2px solid var(--mark); outline-offset:2px; }
+.table { overflow-x:auto; }
+table { border-collapse:collapse; width:100%; font-variant-numeric:tabular-nums; }
+th, td { text-align:left; vertical-align:top; padding:8px 12px 8px 0; border-bottom:1px solid var(--line); overflow-wrap:normal; }
+th { font-weight:700; }
+.number { text-align:right; }
+.choice { white-space:nowrap; }
+.choice button + button { margin-left:6px; }
+#export { margin-top:20px; }
+@media (max-width:600px) { thead { display:none; } tr { display:block; padding:10px 0; border-bottom:1px solid var(--line); } td { display:block; border:0; padding:2px 0; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Where does each CSV column go?</h1>
+  <button id="theme">Dark mode</button>
+</header>
+<div class="table">
+<table>
+  <thead><tr><th>CSV column</th><th>First value</th><th>Field</th></tr></thead>
+  <tbody id="rows"></tbody>
+</table>
+</div>
+<button id="export">Export</button>
+<script>
+// Nothing keeps focus after a mouse click. Only a text field does, while you type. A key press keeps its place.
+document.addEventListener("click", e => { if (e.detail && !e.target.closest("input:not([type=range]), textarea, select")) document.activeElement?.blur(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") document.activeElement?.blur(); });
+const root = document.documentElement, themeButton = document.getElementById("theme");
+function theme(name) { root.dataset.theme = name; themeButton.textContent = name === "dark" ? "Light mode" : "Dark mode"; }
+try { theme(localStorage.getItem("low-ui-theme") === "dark" ? "dark" : "light"); } catch { theme("light"); }
+themeButton.onclick = () => {
+  theme(root.dataset.theme === "dark" ? "light" : "dark");
+  try { localStorage.setItem("low-ui-theme", root.dataset.theme); } catch { /* lasts until the page closes */ }
+};
+
+// Replace these three. `cells` are the columns before Choice, in the order of the headers. More than four choices become a dropdown.
+const KEY = "csv-columns";
+const CHOICES = ["name", "email", "phone", "street", "postcode", "city", "country", "created_at", "Skip"];
+const ROWS = [
+  { id: "cust_nm", cells: ["cust_nm", "Tilda Varga"] },
+  { id: "mail_1", cells: ["mail_1", "tilda@example.com"] },
+  { id: "mail_2", cells: ["mail_2", "office@example.com"] },
+  { id: "tel", cells: ["tel", "555 0142"] },
+  { id: "addr_line", cells: ["addr_line", "Harbour Street 4"] },
+  { id: "zip", cells: ["zip", "04109"] },
+  { id: "town", cells: ["town", "Mill Bay"] },
+  { id: "since", cells: ["since", "2021-03-08"] },
+  { id: "flag_x", cells: ["flag_x", "N"] },
+];
+
+const chosen = {};
+try {
+  const saved = JSON.parse(localStorage.getItem(KEY)) || {};
+  for (const row of ROWS) if (CHOICES.includes(saved[row.id])) chosen[row.id] = saved[row.id];
+} catch { /* nothing saved yet */ }
+function choose(id, choice) {
+  if (choice) chosen[id] = choice; else delete chosen[id];
+  try { localStorage.setItem(KEY, JSON.stringify(chosen)); } catch { alert("Your browser cannot save this. Export before you close the page."); }
+}
+for (const row of ROWS) {
+  const tr = document.getElementById("rows").insertRow();
+  for (const text of row.cells) tr.insertCell().textContent = text;
+  const cell = tr.insertCell();
+  cell.className = "choice";
+  if (CHOICES.length > 4) {
+    const select = document.createElement("select");
+    select.setAttribute("aria-label", "Choice for " + row.cells[0]);
+    for (const choice of ["", ...CHOICES]) select.add(new Option(choice));
+    select.value = chosen[row.id] || "";
+    select.onchange = () => choose(row.id, select.value);
+    cell.append(select);
+    continue;
+  }
+  for (const choice of CHOICES) {
+    const button = document.createElement("button");
+    button.textContent = choice;
+    button.setAttribute("aria-pressed", chosen[row.id] === choice);
+    button.onclick = () => {
+      choose(row.id, chosen[row.id] === choice ? null : choice);
+      for (const b of cell.children) b.setAttribute("aria-pressed", chosen[row.id] === b.textContent);
+    };
+    cell.append(button);
+  }
+}
+document.getElementById("export").onclick = () => {
+  const data = ROWS.map(row => ({ id: row.id, choice: chosen[row.id] || null }));
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 1)], { type: "application/json" }));
+  link.download = KEY + ".json";
+  link.click();
+};
+</script>
+</body>
+</html>

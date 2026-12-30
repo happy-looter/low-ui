@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="data:,">
-<title>Which flats do we visit?</title>
+<title>Is this the same customer twice?</title>
 <style>
 :root { color-scheme:light; --bg:#fff; --text:#1a1a1a; --edge:#595959; --line:#dcdcdc; --mark:#0b57d0; }
 :root[data-theme=dark] { color-scheme:dark; --bg:#000; --text:#e8e8e8; --edge:#ababab; --line:#383838; --mark:#8ab4f8; }
@@ -13,8 +13,9 @@ body { margin:0 auto; max-width:64rem; padding:32px 20px 64px; background:var(--
 header { display:flex; flex-wrap:wrap; gap:10px; justify-content:space-between; align-items:center; margin-bottom:20px; }
 h1 { font-size:26px; line-height:1.25; margin:0; }
 a { color:var(--mark); }
-button { font:inherit; color:inherit; background:var(--bg); border:1px solid var(--edge); border-radius:5px; padding:7px 14px; min-height:40px; cursor:pointer; }
-button:hover { border-color:var(--mark); }
+button, select { font:inherit; color:inherit; background:var(--bg); border:1px solid var(--edge); border-radius:5px; padding:7px 14px; min-height:40px; cursor:pointer; }
+button:hover, select:hover { border-color:var(--mark); }
+select { padding:7px 10px; max-width:100%; }
 button[aria-pressed=true] { background:var(--text); color:var(--bg); border-color:var(--text); }
 :focus-visible { outline:2px solid var(--mark); outline-offset:2px; }
 .table { overflow-x:auto; }
@@ -30,19 +31,19 @@ th { font-weight:700; }
 </head>
 <body>
 <header>
-  <h1>Which flats do we visit?</h1>
+  <h1>Is this the same customer twice?</h1>
   <button id="theme">Dark mode</button>
 </header>
 <div class="table">
 <table>
-  <thead><tr><th>Street</th><th>Rooms</th><th>Rent</th><th>Choice</th></tr></thead>
+  <thead><tr><th>First</th><th>Second</th><th>Same</th><th>Choice</th></tr></thead>
   <tbody id="rows"></tbody>
 </table>
 </div>
 <button id="export">Export</button>
 <script>
-// Nothing keeps focus after a click. Only a text field does, while you type.
-document.addEventListener("click", e => { if (!e.target.closest("input, textarea, select")) document.activeElement?.blur(); });
+// Nothing keeps focus after a mouse click. Only a text field does, while you type. A key press keeps its place.
+document.addEventListener("click", e => { if (e.detail && !e.target.closest("input:not([type=range]), textarea, select")) document.activeElement?.blur(); });
 document.addEventListener("keydown", e => { if (e.key === "Escape") document.activeElement?.blur(); });
 const root = document.documentElement, themeButton = document.getElementById("theme");
 function theme(name) { root.dataset.theme = name; themeButton.textContent = name === "dark" ? "Light mode" : "Dark mode"; }
@@ -52,32 +53,48 @@ themeButton.onclick = () => {
   try { localStorage.setItem("low-ui-theme", root.dataset.theme); } catch { /* lasts until the page closes */ }
 };
 
-// Replace these three. `cells` are the columns before Choice, in the order of the headers.
-const KEY = "flats-to-visit";
-const CHOICES = ["Visit", "Skip"];
+// Replace these three. `cells` are the columns before Choice, in the order of the headers. More than four choices become a dropdown.
+const KEY = "same-customer";
+const CHOICES = ["Merge", "Keep both"];
 const ROWS = [
-  { id: "mill-lane-4", cells: ["Mill Lane 4", "3", "1,240"] },
-  { id: "harbour-street-19", cells: ["Harbour Street 19", "2", "980"] },
-  { id: "station-road-7", cells: ["Station Road 7", "4", "1,610"] },
-  { id: "orchard-way-22", cells: ["Orchard Way 22", "2", "1,050"] },
-  { id: "chapel-hill-1", cells: ["Chapel Hill 1", "3", "1,390"] },
+  { id: "118-904", cells: ["Nordlys Bikes, Harbour Street 4", "Nordlys Bikes Ltd, Harbour St. 4", "Phone"] },
+  { id: "131-877", cells: ["Tilda Varga, tilda@example.com", "T. Varga, tilda@example.com", "Email"] },
+  { id: "209-210", cells: ["Paper Moon, Mill Lane 12", "Paper Moon Cafe, Mill Lane 21", "Name"] },
+  { id: "245-612", cells: ["Osei & Sons, Station Road 7", "Osei and Sons, Station Road 7", "Address"] },
+  { id: "300-481", cells: ["Greenhouse North, Quay 2", "Greenhouse South, Quay 2", "Address"] },
+  { id: "377-702", cells: ["Ines Duarte, ines@example.com", "Ines Duarte, duarte@example.org", "Name"] },
 ];
 
-let chosen = {};
-try { chosen = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { /* nothing saved yet */ }
+const chosen = {};
+try {
+  const saved = JSON.parse(localStorage.getItem(KEY)) || {};
+  for (const row of ROWS) if (CHOICES.includes(saved[row.id])) chosen[row.id] = saved[row.id];
+} catch { /* nothing saved yet */ }
+function choose(id, choice) {
+  if (choice) chosen[id] = choice; else delete chosen[id];
+  try { localStorage.setItem(KEY, JSON.stringify(chosen)); } catch { alert("Your browser cannot save this. Export before you close the page."); }
+}
 for (const row of ROWS) {
   const tr = document.getElementById("rows").insertRow();
   for (const text of row.cells) tr.insertCell().textContent = text;
   const cell = tr.insertCell();
   cell.className = "choice";
+  if (CHOICES.length > 4) {
+    const select = document.createElement("select");
+    select.setAttribute("aria-label", "Choice for " + row.cells[0]);
+    for (const choice of ["", ...CHOICES]) select.add(new Option(choice));
+    select.value = chosen[row.id] || "";
+    select.onchange = () => choose(row.id, select.value);
+    cell.append(select);
+    continue;
+  }
   for (const choice of CHOICES) {
     const button = document.createElement("button");
     button.textContent = choice;
     button.setAttribute("aria-pressed", chosen[row.id] === choice);
     button.onclick = () => {
-      if (chosen[row.id] === choice) delete chosen[row.id]; else chosen[row.id] = choice;
+      choose(row.id, chosen[row.id] === choice ? null : choice);
       for (const b of cell.children) b.setAttribute("aria-pressed", chosen[row.id] === b.textContent);
-      try { localStorage.setItem(KEY, JSON.stringify(chosen)); } catch { alert("Your browser cannot save this. Export before you close the page."); }
     };
     cell.append(button);
   }
