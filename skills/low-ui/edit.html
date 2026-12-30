@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Which texts do we use?</title>
+<style>
+:root { color-scheme:light; --bg:#fff; --text:#1a1a1a; --edge:#595959; --line:#dcdcdc; --mark:#0b57d0; }
+:root[data-theme=dark] { color-scheme:dark; --bg:#000; --text:#e8e8e8; --edge:#ababab; --line:#383838; --mark:#8ab4f8; }
+* { box-sizing:border-box; }
+body { margin:0 auto; max-width:64rem; padding:32px 20px 64px; background:var(--bg); color:var(--text); font:16px/1.55 system-ui, sans-serif; overflow-wrap:anywhere; }
+header { display:flex; flex-wrap:wrap; gap:10px; justify-content:space-between; align-items:center; margin-bottom:20px; }
+h1 { font-size:26px; line-height:1.25; margin:0; }
+a { color:var(--mark); }
+button, textarea { font:inherit; color:inherit; background:var(--bg); border:1px solid var(--edge); border-radius:5px; padding:7px 14px; min-height:40px; cursor:pointer; }
+button:hover, textarea:hover { border-color:var(--mark); }
+textarea { display:block; width:100%; min-width:14rem; padding:7px 10px; resize:none; overflow:hidden; cursor:text; }
+button[aria-pressed=true] { background:var(--text); color:var(--bg); border-color:var(--text); }
+:focus-visible { outline:2px solid var(--mark); outline-offset:2px; }
+.table { overflow-x:auto; }
+table { border-collapse:collapse; width:100%; font-variant-numeric:tabular-nums; }
+th, td { text-align:left; vertical-align:top; padding:8px 12px 8px 0; border-bottom:1px solid var(--line); overflow-wrap:normal; }
+th { font-weight:700; }
+.number { text-align:right; }
+.choice { white-space:nowrap; }
+.choice button + button { margin-left:6px; }
+#export { margin-top:20px; }
+@media (max-width:600px) { thead { display:none; } tr { display:block; padding:10px 0; border-bottom:1px solid var(--line); } td { display:block; border:0; padding:2px 0; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Which texts do we use?</h1>
+  <button id="theme">Dark mode</button>
+</header>
+<div class="table">
+<table>
+  <thead><tr><th>Where</th><th>Now</th><th>New</th><th>Choice</th></tr></thead>
+  <tbody id="rows"></tbody>
+</table>
+</div>
+<button id="export">Export</button>
+<script>
+// Nothing keeps focus after a mouse click. Only a text field does, while you type. A key press keeps its place.
+document.addEventListener("click", e => { if (e.detail && !e.target.closest("input:not([type=range]), textarea, select")) document.activeElement?.blur(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") document.activeElement?.blur(); });
+const root = document.documentElement, themeButton = document.getElementById("theme");
+function theme(name) { root.dataset.theme = name; themeButton.textContent = name === "dark" ? "Light mode" : "Dark mode"; }
+try { theme(localStorage.getItem("low-ui-theme") === "dark" ? "dark" : "light"); } catch { theme("light"); }
+themeButton.onclick = () => {
+  theme(root.dataset.theme === "dark" ? "light" : "dark");
+  try { localStorage.setItem("low-ui-theme", root.dataset.theme); } catch { /* lasts until the page closes */ }
+};
+
+// Replace these three. `cells` are the columns before the text field, in the order of the headers. `text` is what the field starts with.
+const KEY = "which-texts-to-use";
+const CHOICES = ["Use new", "Keep old"];
+const ROWS = [
+  { id: "title", cells: ["Title", "Welcome to your overview"], text: "Your orders" },
+  { id: "empty", cells: ["Empty list", "No items could be found"], text: "No orders yet" },
+];
+
+const answers = {};
+let saved = {}, warned = false;
+try { saved = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { /* nothing saved yet */ }
+for (const { id, text } of ROWS) {
+  const old = saved[id] || {};
+  answers[id] = { text: typeof old.text === "string" ? old.text : text, choice: CHOICES.includes(old.choice) ? old.choice : null };
+}
+function save() {
+  // A text you did not touch is not saved, so a newer version of the page can still change it.
+  const data = {};
+  for (const { id, text } of ROWS) data[id] = { text: answers[id].text === text ? undefined : answers[id].text, choice: answers[id].choice };
+  try { localStorage.setItem(KEY, JSON.stringify(data)); } catch {
+    if (!warned) alert("Your browser cannot save this. Export before you close the page.");
+    warned = true;
+  }
+}
+const fields = [];
+function fit(field) { field.style.height = "auto"; field.style.height = field.scrollHeight + 2 + "px"; }
+for (const row of ROWS) {
+  const tr = document.getElementById("rows").insertRow(), answer = answers[row.id];
+  for (const text of row.cells) tr.insertCell().textContent = text;
+  const field = document.createElement("textarea");
+  field.rows = 1;
+  field.value = answer.text;
+  field.setAttribute("aria-label", "New text for " + row.cells[0]);
+  field.oninput = () => { answer.text = field.value; fit(field); save(); };
+  tr.insertCell().append(field);
+  fields.push(field);
+  const cell = tr.insertCell();
+  cell.className = "choice";
+  for (const choice of CHOICES) {
+    const button = document.createElement("button");
+    button.textContent = choice;
+    button.setAttribute("aria-pressed", answer.choice === choice);
+    button.onclick = () => {
+      answer.choice = answer.choice === choice ? null : choice;
+      for (const b of cell.children) b.setAttribute("aria-pressed", answer.choice === b.textContent);
+      save();
+    };
+    cell.append(button);
+  }
+}
+fields.forEach(fit);
+addEventListener("resize", () => fields.forEach(fit));
+document.getElementById("export").onclick = () => {
+  const data = ROWS.map(row => ({ id: row.id, ...answers[row.id] }));
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 1)], { type: "application/json" }));
+  link.download = KEY + ".json";
+  link.click();
+};
+</script>
+</body>
+</html>
