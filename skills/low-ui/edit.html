@@ -36,7 +36,7 @@ th { font-weight:700; }
 </header>
 <div class="table">
 <table>
-  <thead><tr><th>Where</th><th>Now</th><th>New</th><th>Choice</th></tr></thead>
+  <thead><tr><th>Where</th><th>Now</th><th>New</th><th id="choice">Choice</th></tr></thead>
   <tbody id="rows"></tbody>
 </table>
 </div>
@@ -53,7 +53,7 @@ themeButton.onclick = () => {
   try { localStorage.setItem("low-ui-theme", root.dataset.theme); } catch { /* lasts until the page closes */ }
 };
 
-// Replace these three. `cells` are the columns before the text field, in the order of the headers. `text` is what the field starts with.
+// Replace these three. `cells` are the columns before the text field, in the order of the headers. `text` is what the field starts with. With CHOICES = [] there is only the text field.
 const KEY = "which-texts-to-use";
 const CHOICES = ["Use new", "Keep old"];
 const ROWS = [
@@ -89,6 +89,7 @@ for (const row of ROWS) {
   field.oninput = () => { answer.text = field.value; fit(field); save(); };
   tr.insertCell().append(field);
   fields.push(field);
+  if (!CHOICES.length) continue;
   const cell = tr.insertCell();
   cell.className = "choice";
   for (const choice of CHOICES) {
@@ -103,10 +104,11 @@ for (const row of ROWS) {
     cell.append(button);
   }
 }
+if (!CHOICES.length) document.getElementById("choice").remove();
 fields.forEach(fit);
 addEventListener("resize", () => fields.forEach(fit));
 document.getElementById("export").onclick = () => {
-  const data = ROWS.map(row => ({ id: row.id, ...answers[row.id] }));
+  const data = ROWS.map(row => ({ id: row.id, text: answers[row.id].text, ...(CHOICES.length ? { choice: answers[row.id].choice } : {}) }));
   const link = document.createElement("a");
   link.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 1)], { type: "application/json" }));
   link.download = KEY + ".json";

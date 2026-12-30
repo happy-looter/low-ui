@@ -55,7 +55,7 @@ themeButton.onclick = () => {
   try { localStorage.setItem("low-ui-theme", root.dataset.theme); } catch { /* lasts until the page closes */ }
 };
 
-// Replace these two. `cells` are the columns before Move, in the order of the headers. ROWS starts in the order you suggest.
+// Replace these two. `cells` are the columns before Move, in the order of the headers. ROWS starts in the order the user gave, unless they asked you to suggest one.
 const KEY = "task-order";
 const ROWS = [
   { id: "backup", cells: ["Make a backup"] },
