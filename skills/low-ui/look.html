@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Which pictures do we keep?</title>
+<style>
+:root { color-scheme:light; --bg:#fff; --text:#1a1a1a; --edge:#595959; --line:#dcdcdc; --mark:#0b57d0; }
+:root[data-theme=dark] { color-scheme:dark; --bg:#000; --text:#e8e8e8; --edge:#ababab; --line:#383838; --mark:#8ab4f8; }
+* { box-sizing:border-box; }
+body { margin:0 auto; max-width:64rem; padding:32px 20px 64px; background:var(--bg); color:var(--text); font:16px/1.55 system-ui, sans-serif; overflow-wrap:anywhere; }
+header { display:flex; flex-wrap:wrap; gap:10px; justify-content:space-between; align-items:center; margin-bottom:20px; }
+h1 { font-size:26px; line-height:1.25; margin:0; }
+a { color:var(--mark); }
+button { font:inherit; color:inherit; background:var(--bg); border:1px solid var(--edge); border-radius:5px; padding:7px 14px; min-height:40px; cursor:pointer; }
+button:hover { border-color:var(--mark); }
+button[aria-pressed=true] { background:var(--text); color:var(--bg); border-color:var(--text); }
+:focus-visible { outline:2px solid var(--mark); outline-offset:2px; }
+/* --size is the smallest width of an item. Use 100% for one item per row. */
+#items { --size:220px; display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%, var(--size)), 1fr)); gap:32px 24px; }
+#items p { margin:8px 0; }
+.picture > img, .picture > svg { display:block; width:100%; height:auto; }
+.choice { display:flex; flex-wrap:wrap; gap:6px; }
+#export { margin-top:32px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Which pictures do we keep?</h1>
+  <button id="theme">Dark mode</button>
+</header>
+<div id="items"></div>
+<button id="export">Export</button>
+<script>
+// Nothing keeps focus after a mouse click. Only a text field does, while you type. A key press keeps its place.
+document.addEventListener("click", e => { if (e.detail && !e.target.closest("input:not([type=range]), textarea, select")) document.activeElement?.blur(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") document.activeElement?.blur(); });
+const root = document.documentElement, themeButton = document.getElementById("theme");
+function theme(name) { root.dataset.theme = name; themeButton.textContent = name === "dark" ? "Light mode" : "Dark mode"; }
+try { theme(localStorage.getItem("low-ui-theme") === "dark" ? "dark" : "light"); } catch { theme("light"); }
+themeButton.onclick = () => {
+  theme(root.dataset.theme === "dark" ? "light" : "dark");
+  try { localStorage.setItem("low-ui-theme", root.dataset.theme); } catch { /* lasts until the page closes */ }
+};
+
+// Replace these four. With ONE = true there is one choice on the whole page. `html` is an <img>, an <svg> or a piece of page.
+const KEY = "which-pictures-to-keep";
+const CHOICES = ["Keep", "Drop"];
+const ONE = false;
+const ITEMS = [
+  { id: "circle", label: "Circle", html: '<svg viewBox="0 0 200 150"><circle cx="100" cy="75" r="50" fill="#e07a5f"/></svg>' },
+  { id: "square", label: "Square", html: '<svg viewBox="0 0 200 150"><path d="M50 25h100v100H50z" fill="#3d5a80"/></svg>' },
+];
+
+let chosen = {};
+try {
+  const saved = JSON.parse(localStorage.getItem(KEY)) || {};
+  for (const item of ITEMS) if (CHOICES.includes(saved[item.id])) chosen = { ...(ONE ? {} : chosen), [item.id]: saved[item.id] };
+} catch { /* nothing saved yet */ }
+const buttons = [];
+function show() {
+  for (const b of buttons) b.node.setAttribute("aria-pressed", chosen[b.id] === b.choice);
+}
+for (const item of ITEMS) {
+  const box = document.createElement("section"), picture = document.createElement("div"), label = document.createElement("p"), choice = document.createElement("div");
+  picture.className = "picture";
+  picture.innerHTML = item.html;
+  label.textContent = item.label;
+  choice.className = "choice";
+  for (const name of CHOICES) {
+    const button = document.createElement("button");
+    button.textContent = name;
+    button.onclick = () => {
+      const clear = chosen[item.id] === name;
+      if (ONE) chosen = {};
+      if (clear) delete chosen[item.id]; else chosen[item.id] = name;
+      show();
+      try { localStorage.setItem(KEY, JSON.stringify(chosen)); } catch { alert("Your browser cannot save this. Export before you close the page."); }
+    };
+    buttons.push({ node: button, id: item.id, choice: name });
+    choice.append(button);
+  }
+  box.append(picture, label, choice);
+  document.getElementById("items").append(box);
+}
+show();
+document.getElementById("export").onclick = () => {
+  const data = ITEMS.map(item => ({ id: item.id, choice: chosen[item.id] || null }));
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 1)], { type: "application/json" }));
+  link.download = KEY + ".json";
+  link.click();
+};
+</script>
+</body>
+</html>

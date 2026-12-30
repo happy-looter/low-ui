@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Which photos are blurry?</title>
+<style>
+:root { color-scheme:light; --bg:#fff; --text:#1a1a1a; --edge:#595959; --line:#dcdcdc; --mark:#0b57d0; }
+:root[data-theme=dark] { color-scheme:dark; --bg:#000; --text:#e8e8e8; --edge:#ababab; --line:#383838; --mark:#8ab4f8; }
+* { box-sizing:border-box; }
+body { margin:0 auto; max-width:64rem; padding:32px 20px 64px; background:var(--bg); color:var(--text); font:16px/1.55 system-ui, sans-serif; overflow-wrap:anywhere; }
+header { display:flex; flex-wrap:wrap; gap:10px; justify-content:space-between; align-items:center; margin-bottom:20px; }
+h1 { font-size:26px; line-height:1.25; margin:0; }
+a { color:var(--mark); }
+button { font:inherit; color:inherit; background:var(--bg); border:1px solid var(--edge); border-radius:5px; padding:7px 14px; min-height:40px; cursor:pointer; }
+button:hover { border-color:var(--mark); }
+button[aria-pressed=true] { background:var(--text); color:var(--bg); border-color:var(--text); }
+:focus-visible { outline:2px solid var(--mark); outline-offset:2px; }
+/* --size is the smallest width of an item. Use 100% for one item per row. */
+#items { --size:220px; display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%, var(--size)), 1fr)); gap:32px 24px; }
+#items p { margin:8px 0; }
+.picture > img, .picture > svg { display:block; width:100%; height:auto; }
+.choice { display:flex; flex-wrap:wrap; gap:6px; }
+#export { margin-top:32px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Which photos are blurry?</h1>
+  <button id="theme">Dark mode</button>
+</header>
+<div id="items"></div>
+<button id="export">Export</button>
+<script>
+// Nothing keeps focus after a mouse click. Only a text field does, while you type. A key press keeps its place.
+document.addEventListener("click", e => { if (e.detail && !e.target.closest("input:not([type=range]), textarea, select")) document.activeElement?.blur(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") document.activeElement?.blur(); });
+const root = document.documentElement, themeButton = document.getElementById("theme");
+function theme(name) { root.dataset.theme = name; themeButton.textContent = name === "dark" ? "Light mode" : "Dark mode"; }
+try { theme(localStorage.getItem("low-ui-theme") === "dark" ? "dark" : "light"); } catch { theme("light"); }
+themeButton.onclick = () => {
+  theme(root.dataset.theme === "dark" ? "light" : "dark");
+  try { localStorage.setItem("low-ui-theme", root.dataset.theme); } catch { /* lasts until the page closes */ }
+};
+
+// Replace these four. With ONE = true there is one choice on the whole page. `html` is an <img>, an <svg> or a piece of page.
+const KEY = "blurry-photos";
+const CHOICES = ["Blurry"];
+const ONE = false;
+// The photos are drawings, so that this file works offline. `blur` is how far out of focus one is.
+function photo(wall, blur, thing) {
+  const soft = blur ? `<filter id="blur${blur}"><feGaussianBlur stdDeviation="${blur}"/></filter>` : "";
+  return `<svg viewBox="0 0 200 200">${soft}<g${blur ? ` filter="url(#blur${blur})"` : ""}><path d="M-20-20h240v170H-20z" fill="${wall}"/><path d="M-20 150h240v70H-20z" fill="#fff" fill-opacity=".55"/><path d="M-20 150h240v70H-20z" fill="${wall}" fill-opacity=".6"/><ellipse cx="100" cy="166" rx="58" ry="6" fill="#000" fill-opacity=".16"/>${thing}</g></svg>`;
+}
+const ITEMS = [
+  { id: "IMG_2041", label: "IMG_2041", html: photo("#e9dccb", 0, '<path d="M132 92h14a16 16 0 0 1 0 40h-14" fill="none" stroke="#b5523b" stroke-width="9"/><path d="M62 76h74v72a18 18 0 0 1-18 18H80a18 18 0 0 1-18-18z" fill="#c8634a"/><ellipse cx="99" cy="76" rx="37" ry="8" fill="#5a2b1f"/>') },
+  { id: "IMG_2042", label: "IMG_2042", html: photo("#d5dfe3", 3.2, '<path d="M96 80h8v80h-8z" fill="#6b5a45"/><path d="M72 160h56v6H72z" fill="#6b5a45"/><path d="M76 34h48l20 50H56z" fill="#e3b23c"/>') },
+  { id: "IMG_2043", label: "IMG_2043", html: photo("#dfe4d3", 0, '<path d="M66 40h10v126H66zM124 104h10v62h-10z" fill="#7a5534"/><path d="M66 46h10v52H66z" fill="#5f4127"/><path d="M62 98h76v12H62z" fill="#a4713f"/><path d="M76 56h6v34h-6z" fill="#a4713f"/>') },
+  { id: "IMG_2044", label: "IMG_2044", html: photo("#f0e1dc", 0, '<path d="M100 122C94 86 66 74 52 78c4 24 24 42 48 44zM100 122c0-44 20-68 42-70 4 32-14 62-42 70zM100 122c-12-32-10-62 2-82 14 22 14 52-2 82z" fill="#4c7a51"/><path d="M72 120h56l-8 46H80z" fill="#b9694a"/>') },
+  { id: "IMG_2045", label: "IMG_2045", html: photo("#dcd9e6", 0, '<path d="M78 90V68a22 22 0 0 1 44 0v22" fill="none" stroke="#2f3e5c" stroke-width="7"/><path d="M54 86h92l8 80H46z" fill="#3f5480"/><path d="M84 116h32v5H84z" fill="#dcd9e6"/>') },
+  { id: "IMG_2046", label: "IMG_2046", html: photo("#e6e2d8", 2, '<path d="M40 152c0-22 4-40 10-50l30 6c10 22 34 28 62 32 14 2 18 10 18 18H40z" fill="#4f9a94"/><path d="M38 156h124v10H38z" fill="#fff"/><path d="M84 116l14-8M94 124l13-9M106 130l11-9" stroke="#fff" stroke-width="4"/>') },
+  { id: "IMG_2047", label: "IMG_2047", html: photo("#d9e2ea", 0, '<circle cx="100" cy="108" r="56" fill="#2b2b2b"/><circle cx="100" cy="108" r="48" fill="#fbfaf6"/><path d="M100 72v36l24 14" fill="none" stroke="#2b2b2b" stroke-width="5"/><path d="M100 64v6M100 146v6M56 108h6M138 108h6" stroke="#2b2b2b" stroke-width="3"/>') },
+  { id: "IMG_2048", label: "IMG_2048", html: photo("#e8ddd2", 0, '<path d="M90 36h20v28c16 8 20 18 20 32v70H70V96c0-14 4-24 20-32z" fill="#39654a"/><path d="M88 30h24v12H88z" fill="#c9a24a"/><path d="M70 106h60v34H70z" fill="#f4ecd8"/><path d="M80 118h40v3H80zM86 126h28v3H86z" fill="#39654a"/>') },
+  { id: "IMG_2049", label: "IMG_2049", html: photo("#e3e6da", 4.5, '<path d="M86 60h28l-4 24c22 12 28 30 28 44 0 22-16 38-38 38s-38-16-38-38c0-14 6-32 28-44z" fill="#5d79a8"/><path d="M64 120c24 10 48 10 72 0" fill="none" stroke="#fff" stroke-width="5"/>') },
+  { id: "IMG_2050", label: "IMG_2050", html: photo("#efe3cf", 0, '<path d="M46 140h108v26H46z" fill="#9c3d3d"/><path d="M54 146h100v14H54z" fill="#fbf6ea"/><path d="M56 114h96v26H56z" fill="#2f5d62"/><path d="M64 120h88v14H64z" fill="#fbf6ea"/><path d="M50 90h90v24H50z" fill="#d79b3f"/><path d="M58 96h82v12H58z" fill="#fbf6ea"/>') },
+  { id: "IMG_2051", label: "IMG_2051", html: photo("#dbe5e0", 0, '<circle cx="66" cy="130" r="26" fill="#fff" fill-opacity=".5" stroke="#5a3a22" stroke-width="7"/><circle cx="134" cy="130" r="26" fill="#fff" fill-opacity=".5" stroke="#5a3a22" stroke-width="7"/><path d="M92 126q8-8 16 0M41 122l-9-14M159 122l9-14" fill="none" stroke="#5a3a22" stroke-width="7"/>') },
+  { id: "IMG_2052", label: "IMG_2052", html: photo("#e5d9de", 2.6, '<path d="M100 58c12 14 10 26 0 30-10-4-12-16 0-30z" fill="#f2a33a"/><path d="M98 86h4v12h-4z" fill="#333"/><path d="M74 96h52v70H74z" fill="#f6efe2"/><path d="M66 156h68v10H66z" fill="#8a6d4b"/>') },
+];
+
+let chosen = {};
+try {
+  const saved = JSON.parse(localStorage.getItem(KEY)) || {};
+  for (const item of ITEMS) if (CHOICES.includes(saved[item.id])) chosen = { ...(ONE ? {} : chosen), [item.id]: saved[item.id] };
+} catch { /* nothing saved yet */ }
+const buttons = [];
+function show() {
+  for (const b of buttons) b.node.setAttribute("aria-pressed", chosen[b.id] === b.choice);
+}
+for (const item of ITEMS) {
+  const box = document.createElement("section"), picture = document.createElement("div"), label = document.createElement("p"), choice = document.createElement("div");
+  picture.className = "picture";
+  picture.innerHTML = item.html;
+  label.textContent = item.label;
+  choice.className = "choice";
+  for (const name of CHOICES) {
+    const button = document.createElement("button");
+    button.textContent = name;
+    button.onclick = () => {
+      const clear = chosen[item.id] === name;
+      if (ONE) chosen = {};
+      if (clear) delete chosen[item.id]; else chosen[item.id] = name;
+      show();
+      try { localStorage.setItem(KEY, JSON.stringify(chosen)); } catch { alert("Your browser cannot save this. Export before you close the page."); }
+    };
+    buttons.push({ node: button, id: item.id, choice: name });
+    choice.append(button);
+  }
+  box.append(picture, label, choice);
+  document.getElementById("items").append(box);
+}
+show();
+document.getElementById("export").onclick = () => {
+  const data = ITEMS.map(item => ({ id: item.id, choice: chosen[item.id] || null }));
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 1)], { type: "application/json" }));
+  link.download = KEY + ".json";
+  link.click();
+};
+</script>
+</body>
+</html>

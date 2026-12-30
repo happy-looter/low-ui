@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Which email header?</title>
+<style>
+:root { color-scheme:light; --bg:#fff; --text:#1a1a1a; --edge:#595959; --line:#dcdcdc; --mark:#0b57d0; }
+:root[data-theme=dark] { color-scheme:dark; --bg:#000; --text:#e8e8e8; --edge:#ababab; --line:#383838; --mark:#8ab4f8; }
+* { box-sizing:border-box; }
+body { margin:0 auto; max-width:64rem; padding:32px 20px 64px; background:var(--bg); color:var(--text); font:16px/1.55 system-ui, sans-serif; overflow-wrap:anywhere; }
+header { display:flex; flex-wrap:wrap; gap:10px; justify-content:space-between; align-items:center; margin-bottom:20px; }
+h1 { font-size:26px; line-height:1.25; margin:0; }
+a { color:var(--mark); }
+button { font:inherit; color:inherit; background:var(--bg); border:1px solid var(--edge); border-radius:5px; padding:7px 14px; min-height:40px; cursor:pointer; }
+button:hover { border-color:var(--mark); }
+button[aria-pressed=true] { background:var(--text); color:var(--bg); border-color:var(--text); }
+:focus-visible { outline:2px solid var(--mark); outline-offset:2px; }
+/* --size is the smallest width of an item. Use 100% for one item per row. */
+#items { --size:100%; display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%, var(--size)), 1fr)); gap:32px 24px; }
+#items p { margin:8px 0; }
+.picture > img, .picture > svg { display:block; width:100%; height:auto; }
+.mail { max-width:640px; }
+.choice { display:flex; flex-wrap:wrap; gap:6px; }
+#export { margin-top:32px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Which email header?</h1>
+  <button id="theme">Dark mode</button>
+</header>
+<div id="items"></div>
+<button id="export">Export</button>
+<script>
+// Nothing keeps focus after a mouse click. Only a text field does, while you type. A key press keeps its place.
+document.addEventListener("click", e => { if (e.detail && !e.target.closest("input:not([type=range]), textarea, select")) document.activeElement?.blur(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") document.activeElement?.blur(); });
+const root = document.documentElement, themeButton = document.getElementById("theme");
+function theme(name) { root.dataset.theme = name; themeButton.textContent = name === "dark" ? "Light mode" : "Dark mode"; }
+try { theme(localStorage.getItem("low-ui-theme") === "dark" ? "dark" : "light"); } catch { theme("light"); }
+themeButton.onclick = () => {
+  theme(root.dataset.theme === "dark" ? "light" : "dark");
+  try { localStorage.setItem("low-ui-theme", root.dataset.theme); } catch { /* lasts until the page closes */ }
+};
+
+// Replace these four. With ONE = true there is one choice on the whole page. `html` is an <img>, an <svg> or a piece of page.
+const KEY = "email-header";
+const CHOICES = ["Use this"];
+const ONE = true;
+const ITEMS = [
+  { id: "centred", label: "Centred", html: '<div class="mail" style="background:#f3efe4;color:#23402f;text-align:center;padding:36px 24px"><div style="font:700 30px Georgia,serif">Fern &amp; Pot</div><div style="margin-top:6px;font:15px Georgia,serif">Plants that forgive you</div></div>' },
+  { id: "menu", label: "With a menu", html: '<div class="mail" style="background:#fff;color:#23402f;border-bottom:3px solid #23402f;padding:22px 24px;display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between;align-items:center"><span style="font:700 22px system-ui,sans-serif">Fern &amp; Pot</span><span style="font:15px system-ui,sans-serif">Plants &nbsp; Pots &nbsp; Care</span></div>' },
+  { id: "dark", label: "Dark, with leaves", html: '<div class="mail" style="background:#1f3a2c;color:#f3efe4;padding:34px 24px;position:relative;overflow:hidden"><svg viewBox="0 0 200 120" style="position:absolute;right:0;top:0;height:100%"><path d="M200 120C130 110 110 70 120 20c50 10 80 50 80 100z" fill="#3f7a55"/><path d="M200 120c-20-40-10-90 20-120v120z" fill="#6aa57c"/><path d="M160 120C120 122 80 104 66 70c44-4 80 16 94 50z" fill="#2f5f43"/></svg><div style="position:relative;font:700 28px system-ui,sans-serif">Fern &amp; Pot</div></div>' },
+  { id: "offer", label: "Offer first", html: '<div class="mail" style="background:#e9b44c;color:#2b2109;padding:26px 24px"><div style="font:14px system-ui,sans-serif">Fern &amp; Pot</div><div style="margin-top:4px;font:800 30px/1.15 system-ui,sans-serif">Three small ferns for 20</div></div>' },
+];
+
+let chosen = {};
+try {
+  const saved = JSON.parse(localStorage.getItem(KEY)) || {};
+  for (const item of ITEMS) if (CHOICES.includes(saved[item.id])) chosen = { ...(ONE ? {} : chosen), [item.id]: saved[item.id] };
+} catch { /* nothing saved yet */ }
+const buttons = [];
+function show() {
+  for (const b of buttons) b.node.setAttribute("aria-pressed", chosen[b.id] === b.choice);
+}
+for (const item of ITEMS) {
+  const box = document.createElement("section"), picture = document.createElement("div"), label = document.createElement("p"), choice = document.createElement("div");
+  picture.className = "picture";
+  picture.innerHTML = item.html;
+  label.textContent = item.label;
+  choice.className = "choice";
+  for (const name of CHOICES) {
+    const button = document.createElement("button");
+    button.textContent = name;
+    button.onclick = () => {
+      const clear = chosen[item.id] === name;
+      if (ONE) chosen = {};
+      if (clear) delete chosen[item.id]; else chosen[item.id] = name;
+      show();
+      try { localStorage.setItem(KEY, JSON.stringify(chosen)); } catch { alert("Your browser cannot save this. Export before you close the page."); }
+    };
+    buttons.push({ node: button, id: item.id, choice: name });
+    choice.append(button);
+  }
+  box.append(picture, label, choice);
+  document.getElementById("items").append(box);
+}
+show();
+document.getElementById("export").onclick = () => {
+  const data = ITEMS.map(item => ({ id: item.id, choice: chosen[item.id] || null }));
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 1)], { type: "application/json" }));
+  link.download = KEY + ".json";
+  link.click();
+};
+</script>
+</body>
+</html>
