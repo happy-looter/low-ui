@@ -15,7 +15,7 @@ h1 { font-size:26px; line-height:1.25; margin:0; }
 a { color:var(--mark); }
 button { font:inherit; color:inherit; background:var(--bg); border:1px solid var(--edge); border-radius:5px; padding:7px 14px; min-height:40px; cursor:pointer; }
 button:hover { border-color:var(--mark); }
-button:disabled { opacity:.35; cursor:default; border-color:var(--edge); }
+button[aria-disabled=true] { opacity:.35; cursor:default; border-color:var(--edge); }
 button[aria-pressed=true] { background:var(--text); color:var(--bg); border-color:var(--text); }
 :focus-visible { outline:2px solid var(--mark); outline-offset:2px; }
 .table { overflow-x:auto; }
@@ -66,16 +66,16 @@ const ROWS = [
 let saved = [], warned = false;
 try { saved = JSON.parse(localStorage.getItem(KEY)) || []; } catch { /* nothing saved yet */ }
 if (!Array.isArray(saved)) saved = [];
-const ids = ROWS.map(row => row.id);
+const ids = ROWS.map(row => String(row.id));
 // Rows that are new since the last visit go to the end.
-const start = [...new Set([...saved.filter(id => ids.includes(id)), ...ids])];
+const start = [...new Set([...saved.map(String).filter(id => ids.includes(id)), ...ids])];
 
 const list = document.getElementById("rows");
-const order = () => [...list.rows].map(tr => tr.dataset.id);
+const order = () => [...list.rows].map(tr => ROWS[ids.indexOf(tr.dataset.id)].id);
 function update() {
   for (const tr of list.rows) {
-    tr.querySelector(".up").disabled = tr === list.firstElementChild;
-    tr.querySelector(".down").disabled = tr === list.lastElementChild;
+    tr.querySelector(".up").setAttribute("aria-disabled", tr === list.firstElementChild);
+    tr.querySelector(".down").setAttribute("aria-disabled", tr === list.lastElementChild);
   }
 }
 function save() {
@@ -89,7 +89,7 @@ for (const id of start) {
   const tr = list.insertRow();
   tr.dataset.id = id;
   tr.draggable = true;
-  for (const text of ROWS.find(row => row.id === id).cells) tr.insertCell().textContent = text;
+  for (const text of ROWS[ids.indexOf(id)].cells) tr.insertCell().textContent = text;
   const cell = tr.insertCell();
   cell.className = "move";
   for (const name of ["Up", "Down"]) {
@@ -97,10 +97,11 @@ for (const id of start) {
     button.textContent = name;
     button.className = name.toLowerCase();
     button.onclick = e => {
+      if (button.getAttribute("aria-disabled") === "true") return;
       if (name === "Up") tr.previousElementSibling.before(tr); else tr.nextElementSibling.after(tr);
       save();
       // A moved row loses focus. Give it back after a key press.
-      if (!e.detail) (button.disabled ? cell.querySelector("button:enabled") : button)?.focus();
+      if (!e.detail) button.focus();
     };
     cell.append(button);
   }

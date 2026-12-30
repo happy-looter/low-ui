@@ -59,7 +59,7 @@ themeButton.onclick = () => {
   try { localStorage.setItem("low-ui-theme", root.dataset.theme); } catch { /* lasts until the page closes */ }
 };
 
-// Replace these two, and the sample above with its style. `value` is what the slider starts with.
+// Replace these two, and the sample above with its style. `value` is what the slider starts with, and it must be min plus a whole number of steps.
 const KEY = "article-look";
 const SLIDERS = [
   { name: "font-size", label: "Font size", unit: "px", min: 14, max: 26, step: 1, value: 18 },

@@ -17,11 +17,9 @@ button { font:inherit; color:inherit; background:var(--bg); border:1px solid var
 button:hover { border-color:var(--mark); }
 button[aria-pressed=true] { background:var(--text); color:var(--bg); border-color:var(--text); }
 :focus-visible { outline:2px solid var(--mark); outline-offset:2px; }
-/* --size is the smallest width of an item. Use 100% for one item per row. */
+/* Replace --size, the smallest width of an item. Use 100% for one item per row, such as an email or a page. */
 #items { --size:100%; display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%, var(--size)), 1fr)); gap:32px 24px; }
-#items p { margin:8px 0; }
-.picture > img, .picture > svg { display:block; width:100%; height:auto; }
-.mail { max-width:640px; }
+.label { margin:8px 0; }
 .choice { display:flex; flex-wrap:wrap; gap:6px; }
 #export { margin-top:32px; }
 </style>
@@ -50,25 +48,36 @@ const KEY = "email-header";
 const CHOICES = ["Use this"];
 const ONE = true;
 const ITEMS = [
-  { id: "centred", label: "Centred", html: '<div class="mail" style="background:#f3efe4;color:#23402f;text-align:center;padding:36px 24px"><div style="font:700 30px Georgia,serif">Fern &amp; Pot</div><div style="margin-top:6px;font:15px Georgia,serif">Plants that forgive you</div></div>' },
-  { id: "menu", label: "With a menu", html: '<div class="mail" style="background:#fff;color:#23402f;border-bottom:3px solid #23402f;padding:22px 24px;display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between;align-items:center"><span style="font:700 22px system-ui,sans-serif">Fern &amp; Pot</span><span style="font:15px system-ui,sans-serif">Plants &nbsp; Pots &nbsp; Care</span></div>' },
-  { id: "dark", label: "Dark, with leaves", html: '<div class="mail" style="background:#1f3a2c;color:#f3efe4;padding:34px 24px;position:relative;overflow:hidden"><svg viewBox="0 0 200 120" style="position:absolute;right:0;top:0;height:100%"><path d="M200 120C130 110 110 70 120 20c50 10 80 50 80 100z" fill="#3f7a55"/><path d="M200 120c-20-40-10-90 20-120v120z" fill="#6aa57c"/><path d="M160 120C120 122 80 104 66 70c44-4 80 16 94 50z" fill="#2f5f43"/></svg><div style="position:relative;font:700 28px system-ui,sans-serif">Fern &amp; Pot</div></div>' },
-  { id: "offer", label: "Offer first", html: '<div class="mail" style="background:#e9b44c;color:#2b2109;padding:26px 24px"><div style="font:14px system-ui,sans-serif">Fern &amp; Pot</div><div style="margin-top:4px;font:800 30px/1.15 system-ui,sans-serif">Three small ferns for 20</div></div>' },
+  { id: "centred", label: "Centred", html: '<div style="max-width:640px;box-sizing:border-box;background:#f3efe4;color:#23402f;text-align:center;padding:36px 24px"><div style="font:700 30px Georgia,serif">Fern &amp; Pot</div><div style="margin-top:6px;font:15px Georgia,serif">Plants that forgive you</div></div>' },
+  { id: "menu", label: "With a menu", html: '<div style="max-width:640px;box-sizing:border-box;background:#fff;color:#23402f;border-bottom:3px solid #23402f;padding:22px 24px;display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between;align-items:center"><span style="font:700 22px system-ui,sans-serif">Fern &amp; Pot</span><span style="font:15px system-ui,sans-serif">Plants &nbsp; Pots &nbsp; Care</span></div>' },
+  { id: "dark", label: "Dark, with leaves", html: '<div style="max-width:640px;box-sizing:border-box;background:#1f3a2c;color:#f3efe4;padding:34px 24px;position:relative;overflow:hidden"><svg viewBox="0 0 200 120" style="position:absolute;right:0;top:0;height:100%"><path d="M200 120C130 110 110 70 120 20c50 10 80 50 80 100z" fill="#3f7a55"/><path d="M200 120c-20-40-10-90 20-120v120z" fill="#6aa57c"/><path d="M160 120C120 122 80 104 66 70c44-4 80 16 94 50z" fill="#2f5f43"/></svg><div style="position:relative;font:700 28px system-ui,sans-serif">Fern &amp; Pot</div></div>' },
+  { id: "offer", label: "Offer first", html: '<div style="max-width:640px;box-sizing:border-box;background:#e9b44c;color:#2b2109;padding:26px 24px"><div style="font:14px system-ui,sans-serif">Fern &amp; Pot</div><div style="margin-top:4px;font:800 30px/1.15 system-ui,sans-serif">Three small ferns for 20</div></div>' },
 ];
 
+// A short mark of a picture. A saved choice counts only while the picture is the same.
+const mark = html => [...html].reduce((sum, c) => (sum * 31 + c.codePointAt(0)) | 0, 0);
 let chosen = {};
 try {
   const saved = JSON.parse(localStorage.getItem(KEY)) || {};
-  for (const item of ITEMS) if (CHOICES.includes(saved[item.id])) chosen = { ...(ONE ? {} : chosen), [item.id]: saved[item.id] };
+  for (const { id, html } of ITEMS) {
+    const old = saved[id] || {};
+    if (CHOICES.includes(old.choice) && old.of === mark(html)) chosen = { ...(ONE ? {} : chosen), [id]: old.choice };
+  }
 } catch { /* nothing saved yet */ }
 const buttons = [];
+function save() {
+  const data = {};
+  for (const item of ITEMS) if (chosen[item.id]) data[item.id] = { choice: chosen[item.id], of: mark(item.html) };
+  try { localStorage.setItem(KEY, JSON.stringify(data)); } catch { alert("Your browser cannot save this. Export before you close the page."); }
+}
 function show() {
   for (const b of buttons) b.node.setAttribute("aria-pressed", chosen[b.id] === b.choice);
 }
 for (const item of ITEMS) {
   const box = document.createElement("section"), picture = document.createElement("div"), label = document.createElement("p"), choice = document.createElement("div");
-  picture.className = "picture";
-  picture.innerHTML = item.html;
+  // The picture has its own styles, apart from those of this page.
+  picture.attachShadow({ mode: "open" }).innerHTML = "<style>:host { all:initial; display:block; overflow-x:auto; color:inherit; } :host > img, :host > svg { display:block; width:100%; height:auto; }</style>" + item.html;
+  label.className = "label";
   label.textContent = item.label;
   choice.className = "choice";
   for (const name of CHOICES) {
@@ -79,7 +88,7 @@ for (const item of ITEMS) {
       if (ONE) chosen = {};
       if (clear) delete chosen[item.id]; else chosen[item.id] = name;
       show();
-      try { localStorage.setItem(KEY, JSON.stringify(chosen)); } catch { alert("Your browser cannot save this. Export before you close the page."); }
+      save();
     };
     buttons.push({ node: button, id: item.id, choice: name });
     choice.append(button);
